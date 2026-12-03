@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Soft warm shadow under sculpted circular dial -->
+    <path
+        android:fillColor="#48C7BBA5"
+        android:pathData="M56,28.5A28.5,28.5 0 1,1 55.99,28.5Z" />
+
+    <!-- Elevated clay dial face -->
+    <path android:pathData="M54,26A28,28 0 1,1 53.99,26Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="74"
+                android:endY="74"
+                android:startX="34"
+                android:startY="34"
+                android:type="linear">
+                <item android:color="#FAF3E7" android:offset="0" />
+                <item android:color="#EFE6D5" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Recessed gauge track -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M37,71 A24,24 0 1,1 71,71"
+        android:strokeColor="#DDD3BF"
+        android:strokeLineCap="round"
+        android:strokeWidth="7.5" />
+
+    <!-- Active sage green clay arc -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M37,71 A24,24 0 1,1 78,54"
+        android:strokeLineCap="round"
+        android:strokeWidth="7.5">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="78"
+                android:endY="54"
+                android:startX="34"
+                android:startY="40"
+                android:type="linear">
+                <item android:color="#A6B18D" android:offset="0" />
+                <item android:color="#7F8E63" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Clay indicator knob shadow + body -->
+    <path
+        android:fillColor="#55B5A890"
+        android:pathData="M79,50A5.2,5.2 0 1,1 78.99,50Z" />
+    <path
+        android:fillColor="#FAF3E7"
+        android:pathData="M78,49A5,5 0 1,1 77.99,49Z" />
+
+    <!-- Center sculpted Wi-Fi waves -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M43,52 C49,46 59,46 65,52"
+        android:strokeColor="#52613C"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.8" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M47,56.5 C51,52.5 57,52.5 61,56.5"
+        android:strokeColor="#52613C"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.8" />
+    <path
+        android:fillColor="#52613C"
+        android:pathData="M54,59.5A2.2,2.2 0 1,1 53.99,59.5Z" />
+</vector>

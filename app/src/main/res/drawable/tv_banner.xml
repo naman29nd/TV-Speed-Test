@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+
+    <!-- Warm Clay Cream Banner Background -->
+    <path android:pathData="M0,0h320v180h-320z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="320"
+                android:endY="180"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear">
+                <item android:color="#F6EFE1" android:offset="0" />
+                <item android:color="#EDE5D5" android:offset="0.6" />
+                <item android:color="#E4DAC7" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Subtle decorative sculpted clay sage disc on right -->
+    <path
+        android:fillColor="#2689966D"
+        android:pathData="M274,40A62,62 0 1,1 273.99,40Z" />
+
+    <!-- Speedometer clay medallion shadow + face -->
+    <path
+        android:fillColor="#48C7BBA5"
+        android:pathData="M104,35A57,57 0 1,1 103.99,35Z" />
+    <path android:pathData="M100,32A56,56 0 1,1 99.99,32Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="140"
+                android:endY="130"
+                android:startX="60"
+                android:startY="40"
+                android:type="linear">
+                <item android:color="#FAF3E7" android:offset="0" />
+                <item android:color="#EFE6D5" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Gauge recessed track -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M67,121 A46,46 0 1,1 133,121"
+        android:strokeColor="#DDD3BF"
+        android:strokeLineCap="round"
+        android:strokeWidth="12" />
+
+    <!-- Sage active gauge arc -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M67,121 A46,46 0 1,1 146,88"
+        android:strokeLineCap="round"
+        android:strokeWidth="12">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="146"
+                android:endY="88"
+                android:startX="60"
+                android:startY="60"
+                android:type="linear">
+                <item android:color="#A6B18D" android:offset="0" />
+                <item android:color="#7F8E63" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Clay indicator knob -->
+    <path
+        android:fillColor="#55B5A890"
+        android:pathData="M148,80A9.5,9.5 0 1,1 147.99,80Z" />
+    <path
+        android:fillColor="#FAF3E7"
+        android:pathData="M146,78.5A9,9 0 1,1 145.99,78.5Z" />
+
+    <!-- Center Wi-Fi sculpted glyph -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M80,82 C91,71 109,71 120,82"
+        android:strokeColor="#52613C"
+        android:strokeLineCap="round"
+        android:strokeWidth="4.5" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M87,90 C94,83 106,83 113,90"
+        android:strokeColor="#52613C"
+        android:strokeLineCap="round"
+        android:strokeWidth="4.5" />
+    <path
+        android:fillColor="#52613C"
+        android:pathData="M100,96A3.8,3.8 0 1,1 99.99,96Z" />
+
+    <!-- Sculpted pill badge on right side representing Speed Test CTA -->
+    <path
+        android:fillColor="#48C7BBA5"
+        android:pathData="M180,68h104a22,22 0 0,1 22,22v4a22,22 0 0,1 -22,22h-104a22,22 0 0,1 -22,-22v-4a22,22 0 0,1 22,-22z" />
+    <path android:pathData="M178,65h104a22,22 0 0,1 22,22v4a22,22 0 0,1 -22,22h-104a22,22 0 0,1 -22,-22v-4a22,22 0 0,1 22,-22z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="295"
+                android:endY="112"
+                android:startX="160"
+                android:startY="65"
+                android:type="linear">
+                <item android:color="#96A37A" android:offset="0" />
+                <item android:color="#7A8860" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Play triangle + speed bars inside pill -->
+    <path
+        android:fillColor="#FFF9EF"
+        android:pathData="M185,80 L199,89 L185,98 Z" />
+    <path
+        android:fillColor="#FFF9EF"
+        android:pathData="M214,84 h68 a4,4 0 0,1 4,4 v2 a4,4 0 0,1 -4,4 h-68 a4,4 0 0,1 -4,-4 v-2 a4,4 0 0,1 4,-4 z" />
+</vector>

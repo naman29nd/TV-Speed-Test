@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.ClaySpeed" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/clay_cream</item>
+        <item name="android:colorBackground">@color/clay_cream</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:navigationBarColor">@color/clay_cream</item>
+        <item name="android:statusBarColor">@color/clay_cream</item>
+    </style>
+</resources>

@@ -1,0 +1,287 @@
+package com.clayspeed.tv.ui.components
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.clayspeed.tv.domain.SpeedSample
+import com.clayspeed.tv.domain.SpeedTestResult
+import com.clayspeed.tv.domain.SpeedUnit
+import com.clayspeed.tv.ui.theme.ClayPalette
+import kotlin.math.max
+
+@Composable
+fun ClayLineChart(
+    title: String,
+    samples: List<SpeedSample>,
+    speedUnit: SpeedUnit,
+    lineColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .claySurface(cornerRadius = 22.dp, tone = ClayTone.Cream)
+            .padding(horizontal = 18.dp, vertical = 14.dp)
+    ) {
+        val peakMbps = samples.maxOfOrNull { it.mbps } ?: 0.0
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BasicText(
+                text = title,
+                style = TextStyle(
+                    color = ClayPalette.TextPrimary,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.SemiBold
+                ),
+                maxLines = 1,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            BasicText(
+                text = if (samples.isEmpty()) "--" else "Peak ${speedUnit.formatValue(peakMbps)} ${speedUnit.label}",
+                style = TextStyle(
+                    color = ClayPalette.TextSecondary,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    fontFeatureSettings = "tnum"
+                ),
+                maxLines = 1
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .claySurface(cornerRadius = 16.dp, tone = ClayTone.Recessed)
+                .padding(10.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            if (samples.size < 2) {
+                BasicText(
+                    text = "Not enough samples recorded",
+                    style = TextStyle(
+                        color = ClayPalette.TextSecondary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                )
+            } else {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val w = size.width
+                    val h = size.height
+                    val maxVal = max(samples.maxOf { it.mbps } * 1.15, 1.0)
+
+                    // Subtle recessed guide lines
+                    for (i in 1..3) {
+                        val y = h * (i / 4f)
+                        drawLine(
+                            color = ClayPalette.WarmShadow.copy(alpha = 0.4f),
+                            start = Offset(0f, y),
+                            end = Offset(w, y),
+                            strokeWidth = 1.dp.toPx()
+                        )
+                    }
+
+                    val pts = samples.mapIndexed { index, s ->
+                        val x = (index.toFloat() / (samples.size - 1).coerceAtLeast(1)) * w
+                        val y = h - ((s.mbps / maxVal).toFloat().coerceIn(0f, 1f) * (h * 0.88f)) - h * 0.06f
+                        Offset(x, y)
+                    }
+
+                    val linePath = Path().apply {
+                        moveTo(pts.first().x, pts.first().y)
+                        for (i in 1 until pts.size) {
+                            val prev = pts[i - 1]
+                            val curr = pts[i]
+                            val midX = (prev.x + curr.x) / 2f
+                            cubicTo(midX, prev.y, midX, curr.y, curr.x, curr.y)
+                        }
+                    }
+
+                    val fillPath = Path().apply {
+                        addPath(linePath)
+                        lineTo(pts.last().x, h)
+                        lineTo(pts.first().x, h)
+                        close()
+                    }
+
+                    drawPath(
+                        path = fillPath,
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                lineColor.copy(alpha = 0.34f),
+                                lineColor.copy(alpha = 0.04f)
+                            )
+                        )
+                    )
+                    drawPath(
+                        path = linePath,
+                        color = lineColor,
+                        style = Stroke(
+                            width = 3.2.dp.toPx(),
+                            cap = StrokeCap.Round,
+                            join = StrokeJoin.Round
+                        )
+                    )
+                    drawCircle(
+                        color = ClayPalette.LightHighlight,
+                        radius = 4.5.dp.toPx(),
+                        center = pts.last()
+                    )
+                    drawCircle(
+                        color = lineColor,
+                        radius = 3.dp.toPx(),
+                        center = pts.last()
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ClayHistoryTrendChart(
+    results: List<SpeedTestResult>,
+    speedUnit: SpeedUnit,
+    modifier: Modifier = Modifier
+) {
+    // Chronological order (oldest -> newest) for left-to-right trend
+    val ordered = results.take(12).reversed()
+    Column(
+        modifier = modifier
+            .claySurface(cornerRadius = 22.dp, tone = ClayTone.Cream)
+            .padding(horizontal = 18.dp, vertical = 14.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            BasicText(
+                text = "Recent Speed Trend",
+                style = TextStyle(
+                    color = ClayPalette.TextPrimary,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
+                ),
+                maxLines = 1
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                LegendDot(color = ClayPalette.PrimarySage, label = "Download")
+                Spacer(modifier = Modifier.width(12.dp))
+                LegendDot(color = ClayPalette.DeepOlive, label = "Upload")
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .claySurface(cornerRadius = 16.dp, tone = ClayTone.Recessed)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            if (ordered.isEmpty()) {
+                BasicText(
+                    text = "Run tests to build a trend",
+                    style = TextStyle(color = ClayPalette.TextSecondary, fontSize = 13.sp)
+                )
+            } else {
+                val maxSpeed = max(
+                    ordered.maxOf { max(it.downloadMbps, it.uploadMbps) } * 1.15,
+                    1.0
+                )
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val w = size.width
+                    val h = size.height
+                    val groupWidth = w / ordered.size.coerceAtLeast(1)
+                    val barW = (groupWidth * 0.28f).coerceIn(6.dp.toPx(), 18.dp.toPx())
+                    val gap = (barW * 0.35f)
+                    val radius = CornerRadius(barW / 2f, barW / 2f)
+
+                    ordered.forEachIndexed { idx, item ->
+                        val cx = idx * groupWidth + groupWidth * 0.5f
+                        val dlH = ((item.downloadMbps / maxSpeed).toFloat().coerceIn(0.04f, 1f)) * h
+                        val ulH = ((item.uploadMbps / maxSpeed).toFloat().coerceIn(0.04f, 1f)) * h
+
+                        drawRoundRect(
+                            color = ClayPalette.PrimarySage,
+                            topLeft = Offset(cx - barW - gap * 0.5f, h - dlH),
+                            size = Size(barW, dlH),
+                            cornerRadius = radius
+                        )
+                        drawRoundRect(
+                            color = ClayPalette.DeepOlive,
+                            topLeft = Offset(cx + gap * 0.5f, h - ulH),
+                            size = Size(barW, ulH),
+                            cornerRadius = radius
+                        )
+                    }
+                }
+            }
+        }
+
+        if (ordered.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            val latest = ordered.last()
+            BasicText(
+                text = "Latest: ${speedUnit.formatValue(latest.downloadMbps)} down / ${speedUnit.formatValue(latest.uploadMbps)} up ${speedUnit.label}",
+                style = TextStyle(
+                    color = ClayPalette.TextSecondary,
+                    fontSize = 12.sp,
+                    fontFeatureSettings = "tnum"
+                )
+            )
+        }
+    }
+}
+
+@Composable
+private fun LegendDot(color: Color, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Canvas(modifier = Modifier.size(9.dp)) {
+            drawCircle(color = color)
+        }
+        Spacer(modifier = Modifier.width(5.dp))
+        BasicText(
+            text = label,
+            style = TextStyle(
+                color = ClayPalette.TextSecondary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium
+            )
+        )
+    }
+}
