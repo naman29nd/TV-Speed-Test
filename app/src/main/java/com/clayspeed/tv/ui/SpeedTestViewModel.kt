@@ -18,11 +18,16 @@ import com.clayspeed.tv.domain.TestPhase
 import com.clayspeed.tv.network.MlabNdt7Provider
 import com.clayspeed.tv.network.NetworkInfoProvider
 import com.clayspeed.tv.network.SpeedTestOutcome
+import com.clayspeed.tv.update.AppUpdater
+import com.clayspeed.tv.update.UpdateUiState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.io.File
 
 enum class NavTab {
     HOME,
@@ -35,6 +40,7 @@ class SpeedTestViewModel(application: Application) : AndroidViewModel(applicatio
 
     private val httpClient = MlabNdt7Provider.defaultClient()
     private val provider = MlabNdt7Provider(httpClient = httpClient)
+    private val appUpdater = AppUpdater(httpClient = AppUpdater.defaultClient())
     private val historyRepo = HistoryRepository(application)
     private val settingsRepo = SettingsRepository(application)
     private val networkInfo = NetworkInfoProvider(application)
@@ -57,12 +63,26 @@ class SpeedTestViewModel(application: Application) : AndroidViewModel(applicatio
     private val _inspectedHistoryResult = MutableStateFlow<SpeedTestResult?>(null)
     val inspectedHistoryResult: StateFlow<SpeedTestResult?> = _inspectedHistoryResult.asStateFlow()
 
+    private val _updateState = MutableStateFlow<UpdateUiState>(UpdateUiState.Idle)
+    val updateState: StateFlow<UpdateUiState> = _updateState.asStateFlow()
+
     private var activeTestJob: Job? = null
+    private var activeUpdateJob: Job? = null
+    private var pendingInstallApk: File? = null
     private var unregisterNetworkObserver: (() -> Unit)? = null
 
     init {
         viewModelScope.launch {
             historyRepo.loadHistory()
+        }
+        viewModelScope.launch {
+            delay(1200L)
+            if (networkInfo.isConnected()) {
+                val info = appUpdater.checkForUpdate()
+                if (info != null && _updateState.value == UpdateUiState.Idle) {
+                    _updateState.value = UpdateUiState.Available(info)
+                }
+            }
         }
     }
 
@@ -292,8 +312,58 @@ class SpeedTestViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    fun startUpdateDownload() {
+        val info = when (val s = _updateState.value) {
+            is UpdateUiState.Available -> s.info
+            is UpdateUiState.Error -> s.info
+            else -> return
+        }
+        if (activeUpdateJob?.isActive == true) return
+
+        activeUpdateJob = viewModelScope.launch {
+            _updateState.value = UpdateUiState.Downloading(info, 0)
+            try {
+                val app = getApplication<Application>()
+                val apkFile = appUpdater.downloadApk(info, app.cacheDir) { pct ->
+                    _updateState.value = UpdateUiState.Downloading(info, pct)
+                }
+                val launchedDirect = AppUpdater.launchInstallerOrPermissionSettings(app, apkFile)
+                if (!launchedDirect) {
+                    // User was sent to Settings -> Allow install unknown apps; auto-launch on resume
+                    pendingInstallApk = apkFile
+                }
+                _updateState.value = UpdateUiState.Available(info)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _updateState.value = UpdateUiState.Error(
+                    info = info,
+                    message = e.message?.take(48) ?: "Download error"
+                )
+            }
+        }
+    }
+
+    fun retryPendingInstallIfAllowed() {
+        val apk = pendingInstallApk ?: return
+        val app = getApplication<Application>()
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O ||
+            app.packageManager.canRequestPackageInstalls()
+        ) {
+            pendingInstallApk = null
+            runCatching { AppUpdater.launchInstallerOrPermissionSettings(app, apk) }
+        }
+    }
+
+    fun dismissUpdateBanner() {
+        activeUpdateJob?.cancel()
+        pendingInstallApk = null
+        _updateState.value = UpdateUiState.Dismissed
+    }
+
     override fun onCleared() {
         cancelTest()
+        activeUpdateJob?.cancel()
         super.onCleared()
     }
 }

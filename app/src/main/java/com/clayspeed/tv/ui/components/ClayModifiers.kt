@@ -12,21 +12,28 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
@@ -58,6 +65,33 @@ enum class ClayTone {
     Sage,
     Recessed,
     Error
+}
+
+/**
+ * When true, all ClayFocusableButton instances in the subtree cannot receive D-pad focus.
+ * Used to strictly trap focus inside active modal dialogs/overlays.
+ */
+val LocalModalBlocked = compositionLocalOf { false }
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+fun ClayModalContainer(
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    CompositionLocalProvider(LocalModalBlocked provides false) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(Color(0x6620241B))
+                .focusGroup()
+                .focusProperties {
+                    exit = { FocusRequester.Cancel }
+                },
+            contentAlignment = Alignment.Center,
+            content = content
+        )
+    }
 }
 
 /**
@@ -305,6 +339,8 @@ fun ClayFocusableButton(
     var isFocused by remember { mutableStateOf(false) }
     var isPressed by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
+    val modalBlocked = LocalModalBlocked.current
+    val canReceiveFocus = enabled && !modalBlocked
 
     val targetScale = when {
         !enabled -> 1f
@@ -390,7 +426,8 @@ fun ClayFocusableButton(
                 }
             }
             .semantics { role = Role.Button }
-            .focusable(enabled = enabled, interactionSource = interactionSource)
+            .focusProperties { canFocus = canReceiveFocus }
+            .focusable(enabled = canReceiveFocus, interactionSource = interactionSource)
             .claySurface(
                 cornerRadius = cornerRadius,
                 tone = tone,

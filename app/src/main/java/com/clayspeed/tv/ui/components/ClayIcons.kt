@@ -408,3 +408,30 @@ fun ClayStopIcon(
         )
     }
 }
+
+@Composable
+fun ClayCloseIcon(
+    tint: Color,
+    modifier: Modifier = Modifier.size(18.dp)
+) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val strokeW = w * 0.14f
+        val pad = w * 0.24f
+        drawLine(
+            color = tint,
+            start = Offset(pad, pad),
+            end = Offset(w - pad, h - pad),
+            strokeWidth = strokeW,
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = tint,
+            start = Offset(w - pad, pad),
+            end = Offset(pad, h - pad),
+            strokeWidth = strokeW,
+            cap = StrokeCap.Round
+        )
+    }
+}

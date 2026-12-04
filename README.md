@@ -8,12 +8,12 @@ Soft Sage Green & Cream clay design, operated with just your TV remote.
 <br/>
 
 <a href="https://github.com/naman29nd/TV-Speed-Test/releases/latest/download/tv-speed-test.apk">
-  <img src="https://img.shields.io/badge/⬇_Download_Latest_APK-v1.0.0_(1.1_MB)-707E55?style=for-the-badge&logo=android&logoColor=white" alt="Download Latest APK" height="48"/>
+  <img src="https://img.shields.io/badge/⬇_Download_Latest_APK-v1.1.0_(1.1_MB)-707E55?style=for-the-badge&logo=android&logoColor=white" alt="Download Latest APK" height="48"/>
 </a>
 
 <br/>
 
-**[Direct One-Click APK Download (v1.0.0)](https://github.com/naman29nd/TV-Speed-Test/releases/latest/download/tv-speed-test.apk)** · **[All Releases](https://github.com/naman29nd/TV-Speed-Test/releases)** · **[APK File in Repo](apk/tv-speed-test-v1.0.0.apk)**
+**[Direct One-Click APK Download (v1.1.0)](https://github.com/naman29nd/TV-Speed-Test/releases/latest/download/tv-speed-test.apk)** · **[All Releases](https://github.com/naman29nd/TV-Speed-Test/releases)** · **[APK File in Repo](apk/tv-speed-test-v1.1.0.apk)**
 
 </div>
 
@@ -66,7 +66,7 @@ Soft Sage Green & Cream clay design, operated with just your TV remote.
 ### Option 4: Using ADB (For Developers / Power Users)
 ```bash
 adb connect <your-tv-ip>:5555
-adb install -r apk/tv-speed-test-v1.0.0.apk
+adb install -r apk/tv-speed-test-v1.1.0.apk
 ```
 
 ---

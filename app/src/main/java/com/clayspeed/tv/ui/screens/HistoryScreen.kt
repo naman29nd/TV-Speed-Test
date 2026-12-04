@@ -1,7 +1,6 @@
 package com.clayspeed.tv.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,12 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -42,6 +35,7 @@ import com.clayspeed.tv.domain.SpeedTestResult
 import com.clayspeed.tv.domain.SpeedUnit
 import com.clayspeed.tv.ui.components.ClayFocusableButton
 import com.clayspeed.tv.ui.components.ClayHistoryTrendChart
+import com.clayspeed.tv.ui.components.ClayModalContainer
 import com.clayspeed.tv.ui.components.ClayPlayIcon
 import com.clayspeed.tv.ui.components.ClayTone
 import com.clayspeed.tv.ui.components.claySurface
@@ -58,6 +52,7 @@ fun HistoryScreen(
     reduceMotion: Boolean,
     sidebarFocusRequester: FocusRequester,
     primaryContentFocusRequester: FocusRequester,
+    onModalStateChanged: (Boolean) -> Unit,
     onInspectAnalytics: (SpeedTestResult) -> Unit,
     onDeleteResult: (Long) -> Unit,
     onClearAll: () -> Unit,
@@ -66,6 +61,19 @@ fun HistoryScreen(
 ) {
     var selectedItem by remember { mutableStateOf<SpeedTestResult?>(null) }
     var showClearConfirm by remember { mutableStateOf(false) }
+    val clearAllButtonFocus = remember { FocusRequester() }
+    var restoreFocusOnDialogClose by remember { mutableStateOf<FocusRequester?>(null) }
+
+    val hasDialog = selectedItem != null || showClearConfirm
+    LaunchedEffect(hasDialog) {
+        onModalStateChanged(hasDialog)
+        if (!hasDialog && restoreFocusOnDialogClose != null) {
+            val target = restoreFocusOnDialogClose
+            restoreFocusOnDialogClose = null
+            kotlinx.coroutines.delay(40L)
+            runCatching { target?.requestFocus() }
+        }
+    }
 
     if (results.isEmpty()) {
         Box(
@@ -192,7 +200,11 @@ fun HistoryScreen(
                             )
                         )
                         ClayFocusableButton(
-                            onClick = { showClearConfirm = true },
+                            onClick = {
+                                restoreFocusOnDialogClose = clearAllButtonFocus
+                                showClearConfirm = true
+                            },
+                            focusRequester = clearAllButtonFocus,
                             tone = ClayTone.Cream,
                             cornerRadius = 16.dp,
                             reduceMotion = reduceMotion,
@@ -229,7 +241,10 @@ fun HistoryScreen(
                             }
 
                             ClayFocusableButton(
-                                onClick = { selectedItem = item },
+                                onClick = {
+                                    restoreFocusOnDialogClose = primaryContentFocusRequester
+                                    selectedItem = item
+                                },
                                 focusRequester = if (idx == 0) primaryContentFocusRequester else null,
                                 tone = ClayTone.Cream,
                                 cornerRadius = 20.dp,
@@ -366,18 +381,7 @@ private fun HistoryDetailDialog(
     LaunchedEffect(Unit) { closeFocus.requestFocus() }
     BackHandler(enabled = true) { onDismiss() }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0x6620241B))
-            .onPreviewKeyEvent {
-                if (it.key == Key.Back && it.type == KeyEventType.KeyUp) {
-                    onDismiss()
-                    true
-                } else false
-            },
-        contentAlignment = Alignment.Center
-    ) {
+    ClayModalContainer {
         Column(
             modifier = Modifier
                 .width(520.dp)
@@ -486,18 +490,7 @@ private fun ConfirmClearDialog(
     LaunchedEffect(Unit) { cancelFocus.requestFocus() }
     BackHandler(enabled = true) { onDismiss() }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0x6620241B))
-            .onPreviewKeyEvent {
-                if (it.key == Key.Back && it.type == KeyEventType.KeyUp) {
-                    onDismiss()
-                    true
-                } else false
-            },
-        contentAlignment = Alignment.Center
-    ) {
+    ClayModalContainer {
         Column(
             modifier = Modifier
                 .width(440.dp)
