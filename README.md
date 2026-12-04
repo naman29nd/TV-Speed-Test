@@ -39,9 +39,18 @@ Soft Sage Green & Cream clay design, operated with just your TV remote.
 
 ---
 
-## How to Install on Your TV (3 Easy Ways)
+## How to Install on Your TV (4 Easy Ways)
 
-### Option 1: Using the "Downloader" App on Your TV (Easiest, No PC Needed)
+### Option 1: Send from Your Phone over Wi-Fi (Easiest — No Cables or Typing URLs on TV)
+1. On your phone, tap the **Download Latest APK** button at the top of this page to download `tv-speed-test.apk` (~1.1 MB).
+2. Make sure your **phone and TV are on the same Wi-Fi network**.
+3. Open **LocalSend** or **Send Files to TV** on **both** your phone and your TV (both are free on the Google Play Store / App Store).
+   - If using **LocalSend**: Go to **Receive** on your TV, then tap **Send -> File** on your phone, select `tv-speed-test.apk`, and tap your TV.
+   - If using **Send Files to TV**: Tap **Receive** on your TV, then tap **Send** on your phone, select `tv-speed-test.apk`, and choose your TV.
+4. Once received on your TV, open `tv-speed-test.apk` (from the app or your TV's file manager) and select **Install**.  
+   *(If Android TV asks for permission to install apps from that app, allow it once and tap **Install**.)*
+
+### Option 2: Using the "Downloader" App on Your TV (No Phone or PC Needed)
 1. Open the **Google Play Store** on your Android TV / Google TV and install **Downloader** (by AFTVnews).
 2. Open **Downloader** and enter this direct download URL:
    ```text
@@ -49,12 +58,12 @@ Soft Sage Green & Cream clay design, operated with just your TV remote.
    ```
 3. Press **Go**, wait 2 seconds for the 1.1 MB file to finish, and select **Install**.
 
-### Option 2: Using a USB Flash Drive
+### Option 3: Using a USB Flash Drive
 1. Click the **Download Latest APK** button at the top of this page on your phone or computer.
 2. Copy `tv-speed-test.apk` onto a USB drive and plug it into your TV.
 3. Open it using any file manager on your TV (e.g., X-plore or Files) and click **Install**.
 
-### Option 3: Using ADB (For Developers / Power Users)
+### Option 4: Using ADB (For Developers / Power Users)
 ```bash
 adb connect <your-tv-ip>:5555
 adb install -r apk/tv-speed-test-v1.0.0.apk
