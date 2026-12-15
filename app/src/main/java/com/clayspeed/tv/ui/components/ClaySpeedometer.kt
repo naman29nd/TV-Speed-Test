@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -49,9 +50,9 @@ private val SmoothGaugeEasing = CubicBezierEasing(0.22f, 0.72f, 0.30f, 1.0f)
 
 /**
  * Tactile Claymorphic circular speedometer:
- * - Pre-baked ImageBitmap dial with sculpted recessed clay channel and pillowy raised center disc
- * - Thick cylindrical sage-green clay tube arc with rounded endpoints and upper ridge sheen
- * - Plump domed cream clay marble knob riding smoothly at the active tip
+ * - Pre-baked ImageBitmap dial with sculpted deep carved circular channel and pillowy raised center disc
+ * - Thick cylindrical sage-green clay tube arc with multi-pass soft cast shadow and upper ridge sheen
+ * - Two-layer domed cream clay marble knob with sage inner dimple riding smoothly along the track
  * - Calm, damped needle & number interpolation for low-jitter visual readability
  */
 @Composable
@@ -87,10 +88,10 @@ fun ClaySpeedometer(
     )
 
     val sizeScale = (gaugeSize.value / 340f).coerceIn(0.65f, 1.5f)
-    val speedFontSize = (64f * sizeScale).sp
-    val unitFontSize = (21f * sizeScale).sp
-    val phaseFontSize = (13f * sizeScale).sp
-    val wifiSize = (36f * sizeScale).dp
+    val speedFontSize = (62f * sizeScale).sp
+    val unitFontSize = (19f * sizeScale).sp
+    val phaseFontSize = (11.5f * sizeScale).sp
+    val wifiSize = (38f * sizeScale).dp
 
     Box(
         modifier = modifier.size(gaugeSize),
@@ -102,48 +103,48 @@ fun ClaySpeedometer(
                 .fillMaxSize()
                 .drawWithCache {
                     val d = size.minDimension
-                    val pad = ceil(16.dp.toPx()).toInt()
+                    val pad = ceil(20.dp.toPx()).toInt()
                     val bmpW = (ceil(size.width).toInt() + pad * 2).coerceAtLeast(2)
                     val bmpH = (ceil(size.height).toInt() + pad * 2).coerceAtLeast(2)
 
                     val cx = bmpW / 2f
                     val cy = bmpH / 2f
-                    val outerRadius = d * 0.47f
-                    val strokeW = d * 0.095f
+                    val outerRadius = d * 0.475f
+                    val strokeW = d * 0.098f
                     val trackRadius = outerRadius - strokeW * 0.56f
                     val innerFaceRadius = trackRadius - strokeW * 0.50f
 
                     val bitmap = Bitmap.createBitmap(bmpW, bmpH, Bitmap.Config.ARGB_8888)
                     val canvas = AndroidCanvas(bitmap)
 
-                    // Outer soft light bloom & warm ambient shadow around recessed rim
+                    // Outer carved lip light catch (bottom-right rim) & ambient shadow (top-left)
                     val outerBloom = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
-                        color = 0xCCFFFDF6.toInt()
+                        color = 0xE2FFFDF6.toInt()
                         maskFilter = BlurMaskFilter(9.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
                     }
-                    canvas.drawCircle(cx + 3.dp.toPx(), cy + 4.dp.toPx(), outerRadius + 1.dp.toPx(), outerBloom)
+                    canvas.drawCircle(cx + 3.5.dp.toPx(), cy + 4.5.dp.toPx(), outerRadius + 1.5.dp.toPx(), outerBloom)
 
                     val outerShadow = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
-                        color = 0x80B6A890.toInt()
+                        color = 0x92ACA086.toInt()
                         maskFilter = BlurMaskFilter(9.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
                     }
-                    canvas.drawCircle(cx - 2.dp.toPx(), cy - 2.dp.toPx(), outerRadius + 1.dp.toPx(), outerShadow)
+                    canvas.drawCircle(cx - 2.5.dp.toPx(), cy - 2.5.dp.toPx(), outerRadius + 1.5.dp.toPx(), outerShadow)
 
-                    // Recessed bowl body
+                    // Recessed ceramic trough bowl
                     val bowlPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
                         shader = LinearGradient(
                             cx - outerRadius,
                             cy - outerRadius,
                             cx + outerRadius,
                             cy + outerRadius,
-                            intArrayOf(0xFFD5CBB7.toInt(), 0xFFE3DAC8.toInt(), 0xFFF3ECE0.toInt()),
-                            floatArrayOf(0f, 0.5f, 1f),
+                            intArrayOf(0xFFCBBFA5.toInt(), 0xFFDCD2BE.toInt(), 0xFFF2EADC.toInt()),
+                            floatArrayOf(0f, 0.48f, 1f),
                             Shader.TileMode.CLAMP
                         )
                     }
                     canvas.drawCircle(cx, cy, outerRadius, bowlPaint)
 
-                    // Deep carved circular groove (inner shadow top-left inside channel)
+                    // Deep carved circular groove inside outer lip
                     val bowlPath = AndroidPath().apply {
                         addCircle(cx, cy, outerRadius, AndroidPath.Direction.CW)
                     }
@@ -151,35 +152,49 @@ fun ClaySpeedometer(
                     canvas.clipPath(bowlPath)
                     val grooveDark = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
                         style = AndroidPaint.Style.STROKE
-                        strokeWidth = strokeW * 0.9f
-                        color = 0x8FB0A28A.toInt()
-                        maskFilter = BlurMaskFilter(6.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
+                        strokeWidth = strokeW * 1.05f
+                        color = 0xA69E8F75.toInt()
+                        maskFilter = BlurMaskFilter(6.5.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
                     }
-                    canvas.drawCircle(cx + 3.dp.toPx(), cy + 4.dp.toPx(), outerRadius + strokeW * 0.2f, grooveDark)
+                    canvas.drawCircle(cx + 4.dp.toPx(), cy + 5.dp.toPx(), outerRadius + strokeW * 0.24f, grooveDark)
+
+                    val grooveLipLight = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+                        style = AndroidPaint.Style.STROKE
+                        strokeWidth = strokeW * 0.65f
+                        color = 0xD8FFFDF7.toInt()
+                        maskFilter = BlurMaskFilter(5.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
+                    }
+                    canvas.drawCircle(cx - 3.dp.toPx(), cy - 4.dp.toPx(), outerRadius + strokeW * 0.14f, grooveLipLight)
                     canvas.restore()
 
-                    // Soft drop shadow cast by raised center clay disc into the channel
-                    val centerDrop = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
-                        color = 0xAAAEA088.toInt()
-                        maskFilter = BlurMaskFilter(11.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
+                    // Grounded double shadow cast by raised center clay disc into the trough
+                    val centerAmbient = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+                        color = 0xB8A6977E.toInt()
+                        maskFilter = BlurMaskFilter(13.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
                     }
-                    canvas.drawCircle(cx + 3.5.dp.toPx(), cy + 6.dp.toPx(), innerFaceRadius, centerDrop)
+                    canvas.drawCircle(cx + 4.5.dp.toPx(), cy + 8.dp.toPx(), innerFaceRadius, centerAmbient)
+
+                    val centerContact = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+                        color = 0x708E7F66.toInt()
+                        maskFilter = BlurMaskFilter(4.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
+                    }
+                    canvas.drawCircle(cx + 2.dp.toPx(), cy + 3.5.dp.toPx(), innerFaceRadius, centerContact)
 
                     val centerBloom = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
-                        color = 0xD8FFFDF7.toInt()
-                        maskFilter = BlurMaskFilter(7.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
+                        color = 0xE8FFFDF7.toInt()
+                        maskFilter = BlurMaskFilter(8.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
                     }
-                    canvas.drawCircle(cx - 2.5.dp.toPx(), cy - 3.dp.toPx(), innerFaceRadius, centerBloom)
+                    canvas.drawCircle(cx - 3.dp.toPx(), cy - 3.5.dp.toPx(), innerFaceRadius, centerBloom)
 
-                    // Raised center cream clay disc
+                    // Raised pillowy cream clay center disc
                     val centerFill = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
                         shader = LinearGradient(
                             cx - innerFaceRadius,
                             cy - innerFaceRadius,
                             cx + innerFaceRadius,
                             cy + innerFaceRadius,
-                            intArrayOf(0xFFFCF7EE.toInt(), 0xFFF3EBDC.toInt(), 0xFFE8DEC9.toInt()),
-                            floatArrayOf(0f, 0.55f, 1f),
+                            intArrayOf(0xFFFFFBF3.toInt(), 0xFFF4ECDE.toInt(), 0xFFE6DAC4.toInt()),
+                            floatArrayOf(0f, 0.52f, 1f),
                             Shader.TileMode.CLAMP
                         )
                     }
@@ -191,22 +206,22 @@ fun ClaySpeedometer(
                     }
                     canvas.save()
                     canvas.clipPath(centerPath)
-                    val ringW = 14.dp.toPx()
+                    val ringW = 15.dp.toPx()
                     val innerShade = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
                         style = AndroidPaint.Style.STROKE
                         strokeWidth = ringW
-                        color = 0x77BEB097.toInt()
-                        maskFilter = BlurMaskFilter(7.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
+                        color = 0x94B5A68A.toInt()
+                        maskFilter = BlurMaskFilter(7.5.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
                     }
-                    canvas.drawCircle(cx - 5.dp.toPx(), cy - 6.dp.toPx(), innerFaceRadius + ringW * 0.5f - 5.dp.toPx(), innerShade)
+                    canvas.drawCircle(cx - 5.5.dp.toPx(), cy - 6.5.dp.toPx(), innerFaceRadius + ringW * 0.5f - 5.5.dp.toPx(), innerShade)
 
                     val innerHighlight = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
                         style = AndroidPaint.Style.STROKE
                         strokeWidth = ringW
-                        color = 0xEEFFFDF8.toInt()
+                        color = 0xF5FFFEFA.toInt()
                         maskFilter = BlurMaskFilter(6.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
                     }
-                    canvas.drawCircle(cx + 5.dp.toPx(), cy + 6.dp.toPx(), innerFaceRadius + ringW * 0.5f - 5.dp.toPx(), innerHighlight)
+                    canvas.drawCircle(cx + 5.5.dp.toPx(), cy + 6.5.dp.toPx(), innerFaceRadius + ringW * 0.5f - 5.5.dp.toPx(), innerHighlight)
                     canvas.restore()
 
                     val dialImage = bitmap.asImageBitmap()
@@ -220,13 +235,13 @@ fun ClaySpeedometer(
                 }
         )
 
-        // Dynamic 3D sculpted sage clay tube arc + clay marble knob
+        // Dynamic 3D sculpted sage clay tube arc + two-layer clay marble knob
         Canvas(modifier = Modifier.fillMaxSize().graphicsLayer {}) {
             val d = size.minDimension
             val cx = size.width / 2f
             val cy = size.height / 2f
-            val outerRadius = d * 0.47f
-            val strokeW = d * 0.095f
+            val outerRadius = d * 0.475f
+            val strokeW = d * 0.098f
             val trackRadius = outerRadius - strokeW * 0.56f
             val arcTopLeft = Offset(cx - trackRadius, cy - trackRadius)
             val arcSize = Size(trackRadius * 2f, trackRadius * 2f)
@@ -235,29 +250,35 @@ fun ClaySpeedometer(
             val activePrimary = if (isError) ClayPalette.ErrorClay else ClayPalette.PrimarySage
             val activeLight = if (isError) ClayPalette.ErrorClayLight else ClayPalette.SecondarySage
             val activeDark = if (isError) ClayPalette.ErrorClayDark else ClayPalette.PrimarySageDark
-            val tubeHighlight = if (isError) ClayPalette.LightHighlight.copy(alpha = 0.25f) else ClayPalette.LightHighlight.copy(alpha = 0.28f)
+            val tubeHighlight = ClayPalette.LightHighlight.copy(alpha = 0.34f)
 
             if (sweep > 1.5f) {
-                // 1. Soft drop shadow beneath sculpted clay tube
-                drawArc(
-                    color = ClayPalette.DeepWarmShadow.copy(alpha = 0.55f),
-                    startAngle = 135f,
-                    sweepAngle = sweep,
-                    useCenter = false,
-                    topLeft = Offset(arcTopLeft.x + d * 0.008f, arcTopLeft.y + d * 0.015f),
-                    size = arcSize,
-                    style = Stroke(width = strokeW * 1.01f, cap = StrokeCap.Round)
-                )
+                // 1. Multi-step soft Gaussian-like drop shadow cast onto recessed trough
+                for (step in 4 downTo 1) {
+                    val spread = 1f + step * 0.045f
+                    drawArc(
+                        color = ClayPalette.DeepWarmShadow.copy(alpha = 0.14f / step * 1.6f),
+                        startAngle = 135f,
+                        sweepAngle = sweep,
+                        useCenter = false,
+                        topLeft = Offset(
+                            arcTopLeft.x + d * 0.005f * step,
+                            arcTopLeft.y + d * 0.008f * step
+                        ),
+                        size = arcSize,
+                        style = Stroke(width = strokeW * spread, cap = StrokeCap.Round)
+                    )
+                }
 
-                // 2. Soft lower-right underside shade (subtle clay volume, no hard dark outline)
+                // 2. Soft lower-right underside shade (3D tube volume)
                 drawArc(
-                    color = activeDark.copy(alpha = 0.65f),
+                    color = activeDark.copy(alpha = 0.72f),
                     startAngle = 135f,
                     sweepAngle = sweep,
                     useCenter = false,
-                    topLeft = Offset(arcTopLeft.x + d * 0.003f, arcTopLeft.y + d * 0.004f),
+                    topLeft = Offset(arcTopLeft.x + d * 0.0035f, arcTopLeft.y + d * 0.0045f),
                     size = arcSize,
-                    style = Stroke(width = strokeW * 0.98f, cap = StrokeCap.Round)
+                    style = Stroke(width = strokeW * 0.99f, cap = StrokeCap.Round)
                 )
 
                 // 3. Main plump sage clay tube body
@@ -273,7 +294,7 @@ fun ClaySpeedometer(
                     useCenter = false,
                     topLeft = arcTopLeft,
                     size = arcSize,
-                    style = Stroke(width = strokeW * 0.96f, cap = StrokeCap.Round)
+                    style = Stroke(width = strokeW * 0.95f, cap = StrokeCap.Round)
                 )
                 if (sweep > 135f) {
                     drawArc(
@@ -287,7 +308,7 @@ fun ClaySpeedometer(
                         useCenter = false,
                         topLeft = arcTopLeft,
                         size = arcSize,
-                        style = Stroke(width = strokeW * 0.96f, cap = StrokeCap.Round)
+                        style = Stroke(width = strokeW * 0.95f, cap = StrokeCap.Round)
                     )
                 }
 
@@ -297,39 +318,55 @@ fun ClaySpeedometer(
                     startAngle = 135f,
                     sweepAngle = sweep,
                     useCenter = false,
-                    topLeft = Offset(arcTopLeft.x + strokeW * 0.12f, arcTopLeft.y + strokeW * 0.10f),
-                    size = Size(arcSize.width - strokeW * 0.24f, arcSize.height - strokeW * 0.24f),
-                    style = Stroke(width = strokeW * 0.30f, cap = StrokeCap.Round)
+                    topLeft = Offset(arcTopLeft.x + strokeW * 0.13f, arcTopLeft.y + strokeW * 0.11f),
+                    size = Size(arcSize.width - strokeW * 0.26f, arcSize.height - strokeW * 0.26f),
+                    style = Stroke(width = strokeW * 0.28f, cap = StrokeCap.Round)
                 )
             }
 
-            // Plump clay marble indicator knob at active arc tip
+            // Two-layer plump clay marble indicator knob riding along active track tip
             val tipAngleDeg = 135f + sweep
             val tipAngleRad = tipAngleDeg * (PI / 180.0)
             val knobX = cx + (trackRadius * cos(tipAngleRad)).toFloat()
             val knobY = cy + (trackRadius * sin(tipAngleRad)).toFloat()
-            val knobRadius = strokeW * 0.74f
+            val knobRadius = strokeW * 0.76f
 
-            // Multi-step soft drop shadow under knob
-            for (step in 3 downTo 1) {
+            // Multi-step soft drop shadow under marble knob
+            for (step in 5 downTo 1) {
                 drawCircle(
-                    color = ClayPalette.DeepWarmShadow.copy(alpha = 0.24f / step),
-                    radius = knobRadius + d * 0.006f * step,
-                    center = Offset(knobX + d * 0.008f, knobY + d * 0.016f)
+                    color = ClayPalette.DeepWarmShadow.copy(alpha = 0.22f / step * 1.4f),
+                    radius = knobRadius + d * 0.0055f * step,
+                    center = Offset(knobX + d * 0.004f * step, knobY + d * 0.008f * step)
                 )
             }
-            // Domed cream clay sphere fill
+            // Domed cream clay outer marble sphere
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        ClayPalette.LightHighlight,
+                        ClayPalette.CardHighlightTop,
                         ClayPalette.CardSurface,
-                        ClayPalette.RecessedWell
+                        ClayPalette.RecessedWellDeep
                     ),
-                    center = Offset(knobX - knobRadius * 0.28f, knobY - knobRadius * 0.28f),
-                    radius = knobRadius * 1.35f
+                    center = Offset(knobX - knobRadius * 0.30f, knobY - knobRadius * 0.30f),
+                    radius = knobRadius * 1.40f
                 ),
                 radius = knobRadius,
+                center = Offset(knobX, knobY)
+            )
+            // Inner sculpted sage clay dimple bead on top of marble knob
+            val innerDotR = knobRadius * 0.32f
+            drawCircle(
+                color = ClayPalette.DeepWarmShadow.copy(alpha = 0.35f),
+                radius = innerDotR * 1.15f,
+                center = Offset(knobX + d * 0.002f, knobY + d * 0.004f)
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(activeLight, activePrimary, activeDark),
+                    center = Offset(knobX - innerDotR * 0.25f, knobY - innerDotR * 0.25f),
+                    radius = innerDotR * 1.35f
+                ),
+                radius = innerDotR,
                 center = Offset(knobX, knobY)
             )
         }
@@ -343,7 +380,7 @@ fun ClaySpeedometer(
                 tint = if (isError) ClayPalette.ErrorClay else ClayPalette.DeepOlive,
                 modifier = Modifier.size(wifiSize)
             )
-            Spacer(modifier = Modifier.height((6 * sizeScale).dp))
+            Spacer(modifier = Modifier.height((5 * sizeScale).dp))
 
             val speedText = if (displaySpeedMbps == null) {
                 "--"
@@ -371,14 +408,38 @@ fun ClaySpeedometer(
             )
             if (phaseLabel.isNotEmpty()) {
                 Spacer(modifier = Modifier.height((6 * sizeScale).dp))
-                BasicText(
-                    text = phaseLabel,
-                    style = TextStyle(
-                        color = if (isError) ClayPalette.ErrorClay else ClayPalette.TextSecondary,
-                        fontSize = phaseFontSize,
-                        fontWeight = FontWeight.SemiBold
+                val pillTone = when {
+                    isError -> ClayTone.Error
+                    isActive -> ClayTone.Sage
+                    else -> ClayTone.Recessed
+                }
+                val pillTextColor = when {
+                    isError || isActive -> ClayPalette.ButtonText
+                    else -> ClayPalette.DeepOlive
+                }
+                Box(
+                    modifier = Modifier
+                        .claySurface(
+                            cornerRadius = (14 * sizeScale).dp,
+                            tone = pillTone,
+                            elevationScale = 0.45f
+                        )
+                        .padding(
+                            horizontal = (12 * sizeScale).dp,
+                            vertical = (4 * sizeScale).dp
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    BasicText(
+                        text = phaseLabel,
+                        style = TextStyle(
+                            color = pillTextColor,
+                            fontSize = phaseFontSize,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        maxLines = 1
                     )
-                )
+                }
             }
         }
     }

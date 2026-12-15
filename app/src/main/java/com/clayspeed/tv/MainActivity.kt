@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.clayspeed.tv.domain.SpeedTestResult
 import com.clayspeed.tv.ui.NavTab
 import com.clayspeed.tv.ui.SpeedTestViewModel
 import com.clayspeed.tv.ui.components.ClayAnalyticsIcon
@@ -62,7 +63,10 @@ import com.clayspeed.tv.ui.components.ClayWifiIcon
 import com.clayspeed.tv.ui.components.LocalModalBlocked
 import com.clayspeed.tv.ui.components.UpdateBannerBar
 import com.clayspeed.tv.ui.components.UpdateChangelogDialog
+import com.clayspeed.tv.ui.components.claySurface
 import com.clayspeed.tv.ui.screens.AnalyticsScreen
+import com.clayspeed.tv.ui.screens.ConfirmClearDialog
+import com.clayspeed.tv.ui.screens.HistoryDetailDialog
 import com.clayspeed.tv.ui.screens.HistoryScreen
 import com.clayspeed.tv.ui.screens.HomeScreen
 import com.clayspeed.tv.ui.screens.InfoScreen
@@ -116,10 +120,12 @@ private fun ClaySpeedApp(viewModel: SpeedTestViewModel) {
     var currentTab by rememberSaveable { mutableStateOf(NavTab.HOME) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showUpdateChangelog by rememberSaveable { mutableStateOf(false) }
-    var hasHistoryModal by remember { mutableStateOf(false) }
+    var selectedHistoryDialogItem by remember { mutableStateOf<SpeedTestResult?>(null) }
+    var showClearHistoryConfirm by rememberSaveable { mutableStateOf(false) }
 
     val homePrimaryButtonFocus = remember { FocusRequester() }
     val secondaryContentFocus = remember { FocusRequester() }
+    val historyClearAllFocus = remember { FocusRequester() }
     val settingsButtonFocus = remember { FocusRequester() }
     val updateBannerUpdateFocus = remember { FocusRequester() }
     val updateBannerInfoFocus = remember { FocusRequester() }
@@ -130,6 +136,7 @@ private fun ClaySpeedApp(viewModel: SpeedTestViewModel) {
     var restoreHomeFocusOnReturn by remember { mutableStateOf(false) }
     var restoreSettingsFocusOnClose by remember { mutableStateOf(false) }
     var restoreUpdateInfoFocusOnClose by remember { mutableStateOf(false) }
+    var restoreHistoryFocusTarget by remember { mutableStateOf<FocusRequester?>(null) }
 
     val showUpdateBar = updateState is UpdateUiState.Available ||
         updateState is UpdateUiState.Downloading ||
@@ -142,6 +149,7 @@ private fun ClaySpeedApp(viewModel: SpeedTestViewModel) {
         else -> null
     }
 
+    val hasHistoryModal = selectedHistoryDialogItem != null || showClearHistoryConfirm
     val anyOverlayOpen = showSettings || showUpdateChangelog || hasHistoryModal
 
     // Request focus on Start Test when launching
@@ -151,7 +159,8 @@ private fun ClaySpeedApp(viewModel: SpeedTestViewModel) {
 
     LaunchedEffect(currentTab) {
         if (currentTab != NavTab.HISTORY) {
-            hasHistoryModal = false
+            selectedHistoryDialogItem = null
+            showClearHistoryConfirm = false
         }
         if (currentTab == NavTab.INFO) {
             viewModel.refreshNetworkSnapshot()
@@ -160,6 +169,15 @@ private fun ClaySpeedApp(viewModel: SpeedTestViewModel) {
             restoreHomeFocusOnReturn = false
             kotlinx.coroutines.delay(50L)
             runCatching { homePrimaryButtonFocus.requestFocus() }
+        }
+    }
+
+    LaunchedEffect(hasHistoryModal) {
+        if (!hasHistoryModal && restoreHistoryFocusTarget != null) {
+            val target = restoreHistoryFocusTarget
+            restoreHistoryFocusTarget = null
+            kotlinx.coroutines.delay(40L)
+            runCatching { target?.requestFocus() }
         }
     }
 
@@ -180,8 +198,10 @@ private fun ClaySpeedApp(viewModel: SpeedTestViewModel) {
     }
 
     // Standard Android TV Back button handling via Jetpack Compose BackHandler
-    BackHandler(enabled = showUpdateChangelog || showSettings || currentTab != NavTab.HOME) {
+    BackHandler(enabled = showClearHistoryConfirm || selectedHistoryDialogItem != null || showUpdateChangelog || showSettings || currentTab != NavTab.HOME) {
         when {
+            showClearHistoryConfirm -> showClearHistoryConfirm = false
+            selectedHistoryDialogItem != null -> selectedHistoryDialogItem = null
             showUpdateChangelog -> {
                 restoreUpdateInfoFocusOnClose = true
                 showUpdateChangelog = false
@@ -248,15 +268,22 @@ private fun ClaySpeedApp(viewModel: SpeedTestViewModel) {
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        // Aligns above the 74.dp left sidebar column
+                        // Aligns above the 74.dp left sidebar column inside a sculpted clay badge
                         Box(
                             modifier = Modifier.width(74.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            ClayWifiIcon(
-                                tint = ClayPalette.DeepOlive,
-                                modifier = Modifier.size(44.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .claySurface(cornerRadius = 28.dp, tone = ClayTone.Cream),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                ClayWifiIcon(
+                                    tint = ClayPalette.DeepOlive,
+                                    modifier = Modifier.size(32.dp)
+                                )
+                            }
                         }
                         Spacer(modifier = Modifier.width(24.dp))
                         Column {
@@ -358,10 +385,10 @@ private fun ClaySpeedApp(viewModel: SpeedTestViewModel) {
                             ) {
                                 val iconTint = if (selected) ClayPalette.ButtonText else ClayPalette.DeepOlive
                                 when (tab) {
-                                    NavTab.HOME -> ClayHomeIcon(tint = iconTint, modifier = Modifier.size(30.dp))
-                                    NavTab.ANALYTICS -> ClayAnalyticsIcon(tint = iconTint, modifier = Modifier.size(30.dp))
-                                    NavTab.HISTORY -> ClayHistoryIcon(tint = iconTint, modifier = Modifier.size(30.dp))
-                                    NavTab.INFO -> ClayInfoIcon(tint = iconTint, modifier = Modifier.size(30.dp))
+                                    NavTab.HOME -> ClayHomeIcon(tint = iconTint, modifier = Modifier.size(36.dp))
+                                    NavTab.ANALYTICS -> ClayAnalyticsIcon(tint = iconTint, modifier = Modifier.size(36.dp))
+                                    NavTab.HISTORY -> ClayHistoryIcon(tint = iconTint, modifier = Modifier.size(36.dp))
+                                    NavTab.INFO -> ClayInfoIcon(tint = iconTint, modifier = Modifier.size(36.dp))
                                 }
                             }
 
@@ -421,13 +448,15 @@ private fun ClaySpeedApp(viewModel: SpeedTestViewModel) {
                                     reduceMotion = reduceMotion,
                                     sidebarFocusRequester = activeSidebarFocus,
                                     primaryContentFocusRequester = secondaryContentFocus,
-                                    onModalStateChanged = { isOpen -> hasHistoryModal = isOpen },
-                                    onInspectAnalytics = { item ->
-                                        viewModel.inspectHistoryResult(item)
-                                        currentTab = NavTab.ANALYTICS
+                                    clearAllButtonFocus = historyClearAllFocus,
+                                    onOpenDetails = { item ->
+                                        restoreHistoryFocusTarget = secondaryContentFocus
+                                        selectedHistoryDialogItem = item
                                     },
-                                    onDeleteResult = { id -> viewModel.deleteHistoryResult(id) },
-                                    onClearAll = { viewModel.clearHistory() },
+                                    onRequestClearAll = {
+                                        restoreHistoryFocusTarget = historyClearAllFocus
+                                        showClearHistoryConfirm = true
+                                    },
                                     onRunTestClick = {
                                         currentTab = NavTab.HOME
                                         viewModel.startTest()
@@ -486,6 +515,37 @@ private fun ClaySpeedApp(viewModel: SpeedTestViewModel) {
                     restoreUpdateInfoFocusOnClose = true
                     showUpdateChangelog = false
                 }
+            )
+        }
+
+        // History Detail Modal Overlay (full-screen scrim + focus trapped)
+        selectedHistoryDialogItem?.let { item ->
+            HistoryDetailDialog(
+                result = item,
+                speedUnit = settings.speedUnit,
+                reduceMotion = reduceMotion,
+                onInspect = {
+                    selectedHistoryDialogItem = null
+                    viewModel.inspectHistoryResult(item)
+                    currentTab = NavTab.ANALYTICS
+                },
+                onDelete = {
+                    selectedHistoryDialogItem = null
+                    viewModel.deleteHistoryResult(item.id)
+                },
+                onDismiss = { selectedHistoryDialogItem = null }
+            )
+        }
+
+        // Clear History Confirmation Overlay (full-screen scrim + focus trapped)
+        if (showClearHistoryConfirm) {
+            ConfirmClearDialog(
+                reduceMotion = reduceMotion,
+                onConfirm = {
+                    showClearHistoryConfirm = false
+                    viewModel.clearHistory()
+                },
+                onDismiss = { showClearHistoryConfirm = false }
             )
         }
     }

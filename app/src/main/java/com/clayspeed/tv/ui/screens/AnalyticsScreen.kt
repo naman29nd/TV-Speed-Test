@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,6 +30,7 @@ import com.clayspeed.tv.domain.SpeedCalculations
 import com.clayspeed.tv.domain.SpeedTestLiveState
 import com.clayspeed.tv.domain.SpeedTestResult
 import com.clayspeed.tv.domain.SpeedUnit
+import com.clayspeed.tv.ui.components.ClayAnalyticsIcon
 import com.clayspeed.tv.ui.components.ClayFocusableButton
 import com.clayspeed.tv.ui.components.ClayLineChart
 import com.clayspeed.tv.ui.components.ClayPlayIcon
@@ -203,33 +205,51 @@ fun AnalyticsScreen(
             )
             Column(
                 modifier = Modifier
-                    .width(245.dp)
+                    .width(250.dp)
                     .fillMaxHeight()
                     .claySurface(cornerRadius = 22.dp, tone = ClayTone.Cream)
-                    .padding(16.dp),
+                    .padding(horizontal = 15.dp, vertical = 13.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
-                    BasicText(
-                        text = summaryTitle,
-                        style = TextStyle(
-                            color = ClayPalette.DeepOlive,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .claySurface(cornerRadius = 10.dp, tone = ClayTone.Recessed),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            ClayAnalyticsIcon(
+                                tint = ClayPalette.DeepOlive,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        BasicText(
+                            text = summaryTitle,
+                            style = TextStyle(
+                                color = ClayPalette.DeepOlive,
+                                fontSize = 14.5.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            maxLines = 1
                         )
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    }
+                    Spacer(modifier = Modifier.height(5.dp))
                     BasicText(
                         text = summaryDesc,
                         style = TextStyle(
                             color = ClayPalette.TextSecondary,
-                            fontSize = 12.sp
+                            fontSize = 11.sp,
+                            lineHeight = 14.5.sp
                         ),
-                        maxLines = 4
+                        maxLines = 3
                     )
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     DetailRow(
                         "Loaded Latency",
                         activeData.loadedLatencyMs?.let { formatMs(it) } ?: "Unavailable"
@@ -250,19 +270,20 @@ fun AnalyticsScreen(
                     tone = ClayTone.Sage,
                     cornerRadius = 18.dp,
                     reduceMotion = reduceMotion,
-                    contentPadding = PaddingValues(vertical = 10.dp),
+                    contentPadding = PaddingValues(vertical = 8.dp),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .heightIn(min = 38.dp)
                         .focusProperties { left = sidebarFocusRequester }
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        ClayPlayIcon(tint = ClayPalette.ButtonText, modifier = Modifier.size(15.dp))
+                        ClayPlayIcon(tint = ClayPalette.ButtonText, modifier = Modifier.size(14.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         BasicText(
                             text = "Test Again",
                             style = TextStyle(
                                 color = ClayPalette.ButtonText,
-                                fontSize = 14.sp,
+                                fontSize = 13.5.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         )
@@ -376,16 +397,16 @@ private fun ActivityEstimateChip(
     estimate: ActivityEstimate,
     modifier: Modifier = Modifier
 ) {
-    val badgeTone = when (estimate.rating) {
-        ActivityRating.SMOOTH -> ClayPalette.SuccessSage
-        ActivityRating.FAIR -> ClayPalette.WarningAmber
-        ActivityRating.LIMITED -> ClayPalette.ErrorClay
+    val pillTone = when (estimate.rating) {
+        ActivityRating.SMOOTH -> ClayTone.Sage
+        ActivityRating.FAIR -> ClayTone.Amber
+        ActivityRating.LIMITED -> ClayTone.Error
     }
 
     Column(
         modifier = modifier
             .claySurface(cornerRadius = 16.dp, tone = ClayTone.Recessed)
-            .padding(horizontal = 10.dp, vertical = 7.dp)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
         BasicText(
             text = estimate.name.replace(" & Apps", "").replace(" & Cloud", ""),
@@ -396,21 +417,28 @@ private fun ActivityEstimateChip(
             ),
             maxLines = 1
         )
-        Spacer(modifier = Modifier.height(3.dp))
+        Spacer(modifier = Modifier.height(5.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            BasicText(
-                text = estimate.rating.label,
-                style = TextStyle(
-                    color = badgeTone,
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.Bold
-                ),
-                maxLines = 1
-            )
+            Box(
+                modifier = Modifier
+                    .claySurface(cornerRadius = 10.dp, tone = pillTone, elevationScale = 0.55f)
+                    .padding(horizontal = 9.dp, vertical = 3.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                BasicText(
+                    text = estimate.rating.label,
+                    style = TextStyle(
+                        color = ClayPalette.ButtonText,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    maxLines = 1
+                )
+            }
             Spacer(modifier = Modifier.width(6.dp))
             BasicText(
                 text = estimate.requirement

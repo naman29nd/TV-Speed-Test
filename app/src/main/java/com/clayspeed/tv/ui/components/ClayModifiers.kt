@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -63,6 +64,8 @@ import kotlin.math.ceil
 enum class ClayTone {
     Cream,
     Sage,
+    Olive,
+    Amber,
     Recessed,
     Error
 }
@@ -86,7 +89,14 @@ fun ClayModalContainer(
                 .background(Color(0x6620241B))
                 .focusGroup()
                 .focusProperties {
-                    exit = { FocusRequester.Cancel }
+                    // Trap directional D-pad navigation inside the modal while allowing Android TV Back (FocusDirection.Exit) to trigger BackHandler.
+                    exit = { direction ->
+                        if (direction == FocusDirection.Exit) {
+                            FocusRequester.Default
+                        } else {
+                            FocusRequester.Cancel
+                        }
+                    }
                 },
             contentAlignment = Alignment.Center,
             content = content
@@ -94,13 +104,21 @@ fun ClayModalContainer(
     }
 }
 
+private data class ClaySurfacePalette(
+    val topHex: Int,
+    val midHex: Int,
+    val botHex: Int,
+    val innerLightHex: Int,
+    val innerDarkHex: Int
+)
+
 /**
  * Renders genuine soft-molded Claymorphism using a pre-baked ImageBitmap cached once per
  * (width, height, cornerRadius, tone) inside drawWithCache.
  *
- * Because all Gaussian BlurMaskFilter outer shadows, inner pillow shadows, and upper-left
- * specular clay highlights are rasterized once into the cached bitmap, runtime animation and
- * D-pad focus scaling execute as a single GPU texture blit at high frame rates.
+ * Uses two-pass cast shadows (tight contact grounding + soft warm ambient spread) together with
+ * clipped upper-left specular cushions and lower-right underside thickness, rasterized once so
+ * TV D-pad motion runs as a single GPU texture blit at high frame rates.
  */
 fun Modifier.claySurface(
     cornerRadius: Dp = 26.dp,
@@ -118,7 +136,13 @@ fun Modifier.claySurface(
         return@drawWithCache onDrawBehind {}
     }
 
-    val shadowPadPx = if (tone == ClayTone.Recessed) 4.dp.toPx() else (20.dp.toPx() * elevationScale)
+    val minDim = minOf(w, h)
+    val depthScale = (minDim / 64.dp.toPx()).coerceIn(0.32f, 1.15f)
+    val shadowPadPx = if (tone == ClayTone.Recessed) {
+        4.dp.toPx()
+    } else {
+        (22.dp.toPx() * elevationScale * depthScale.coerceAtLeast(0.60f))
+    }
     val pad = ceil(shadowPadPx).toInt()
     val bmpW = (ceil(w).toInt() + pad * 2).coerceAtLeast(2)
     val bmpH = (ceil(h).toInt() + pad * 2).coerceAtLeast(2)
@@ -131,57 +155,83 @@ fun Modifier.claySurface(
         addRoundRect(bodyRect, radiusPx, radiusPx, AndroidPath.Direction.CW)
     }
 
-    val (topHex, midHex, botHex, innerLightHex, innerDarkHex) = when (tone) {
-        ClayTone.Cream -> listOf(
-            0xFFFCF7EE.toInt(),
-            0xFFF4ECDD.toInt(),
-            0xFFE8DEC9.toInt(),
-            0xEEFFFDF7.toInt(),
-            0x99BFB198.toInt()
+    val colors = when (tone) {
+        ClayTone.Cream -> ClaySurfacePalette(
+            topHex = 0xFFFFFBF3.toInt(),
+            midHex = 0xFFF5EDE0.toInt(),
+            botHex = 0xFFE6DAC4.toInt(),
+            innerLightHex = 0xF5FFFEFA.toInt(),
+            innerDarkHex = 0xB8B5A58A.toInt()
         )
-        ClayTone.Sage -> listOf(
-            0xFF9EAB82.toInt(),
-            0xFF87956B.toInt(),
-            0xFF707E55.toInt(),
-            0x88C8D4B2.toInt(),
-            0xA8465432.toInt()
+        ClayTone.Sage -> ClaySurfacePalette(
+            topHex = 0xFFA2AF86.toInt(),
+            midHex = 0xFF88966B.toInt(),
+            botHex = 0xFF6E7C53.toInt(),
+            innerLightHex = 0x99CEDAC0.toInt(),
+            innerDarkHex = 0xBD42502E.toInt()
         )
-        ClayTone.Recessed -> listOf(
-            0xFFD9CFBC.toInt(),
-            0xFFE2D9C7.toInt(),
-            0xFFEAE2D1.toInt(),
-            0xD0FFFBF2.toInt(),
-            0xA0B3A58E.toInt()
+        ClayTone.Olive -> ClaySurfacePalette(
+            topHex = 0xFF66764E.toInt(),
+            midHex = 0xFF52613C.toInt(),
+            botHex = 0xFF3E4B2C.toInt(),
+            innerLightHex = 0x8096A87D.toInt(),
+            innerDarkHex = 0xCC28321A.toInt()
         )
-        ClayTone.Error -> listOf(
-            0xFFCC7C6D.toInt(),
-            0xFFB86556.toInt(),
-            0xFF9C4E40.toInt(),
-            0x88F0B4A8.toInt(),
-            0xAA6A2C21.toInt()
+        ClayTone.Amber -> ClaySurfacePalette(
+            topHex = 0xFFCB9C5A.toInt(),
+            midHex = 0xFFB88846.toInt(),
+            botHex = 0xFF986D31.toInt(),
+            innerLightHex = 0x88EBD0A4.toInt(),
+            innerDarkHex = 0xBA684617.toInt()
+        )
+        ClayTone.Recessed -> ClaySurfacePalette(
+            topHex = 0xFFD5C9B3.toInt(),
+            midHex = 0xFFDFD5C1.toInt(),
+            botHex = 0xFFEAE1CF.toInt(),
+            innerLightHex = 0xD8FFFDF7.toInt(),
+            innerDarkHex = 0xBA9F9177.toInt()
+        )
+        ClayTone.Error -> ClaySurfacePalette(
+            topHex = 0xFFCC7A6B.toInt(),
+            midHex = 0xFFB86556.toInt(),
+            botHex = 0xFF9A4D3E.toInt(),
+            innerLightHex = 0x8EF3BEB3.toInt(),
+            innerDarkHex = 0xC064281D.toInt()
         )
     }
 
     if (tone != ClayTone.Recessed) {
-        // 1. Soft feathered drop shadow cast onto the cream surface (down-right)
-        val dropPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        val shadowScale = elevationScale * depthScale.coerceAtLeast(0.55f)
+        // 1a. Broad warm ambient shadow on canvas surface
+        val ambientPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
             style = AndroidPaint.Style.FILL
-            color = 0x99B5A78F.toInt()
-            maskFilter = BlurMaskFilter(11.dp.toPx().coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
+            color = 0x86AE9F85.toInt()
+            maskFilter = BlurMaskFilter((12.5.dp.toPx() * shadowScale).coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
         }
         canvas.save()
-        canvas.translate(4.5.dp.toPx(), 7.5.dp.toPx())
-        canvas.drawPath(bodyPath, dropPaint)
+        canvas.translate(5.5.dp.toPx() * shadowScale, 9.dp.toPx() * shadowScale)
+        canvas.drawPath(bodyPath, ambientPaint)
         canvas.restore()
 
-        // 2. Soft top-left light halo behind the clay object
-        val bloomPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        // 1b. Tighter contact shadow directly under lower-right clay rim for crisp physical lift
+        val contactPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
             style = AndroidPaint.Style.FILL
-            color = 0xCCFFFBF2.toInt()
-            maskFilter = BlurMaskFilter(8.dp.toPx().coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
+            color = 0x629E8E72.toInt()
+            maskFilter = BlurMaskFilter((4.2.dp.toPx() * shadowScale).coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
         }
         canvas.save()
-        canvas.translate(-3.5.dp.toPx(), -4.5.dp.toPx())
+        canvas.translate(2.2.dp.toPx() * shadowScale, 3.8.dp.toPx() * shadowScale)
+        canvas.drawPath(bodyPath, contactPaint)
+        canvas.restore()
+
+        // 2. Soft top-left ivory catchlight bloom behind object
+        val bloomPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+            style = AndroidPaint.Style.FILL
+            color = 0xDCFFFDF7.toInt()
+            maskFilter = BlurMaskFilter((7.5.dp.toPx() * shadowScale).coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
+        }
+        canvas.save()
+        canvas.translate(-3.dp.toPx() * shadowScale, -4.dp.toPx() * shadowScale)
         canvas.drawPath(bodyPath, bloomPaint)
         canvas.restore()
     }
@@ -194,31 +244,29 @@ fun Modifier.claySurface(
             bodyRect.top,
             bodyRect.right,
             bodyRect.bottom,
-            intArrayOf(topHex, midHex, botHex),
-            floatArrayOf(0f, 0.55f, 1f),
+            intArrayOf(colors.topHex, colors.midHex, colors.botHex),
+            floatArrayOf(0f, 0.52f, 1f),
             Shader.TileMode.CLAMP
         )
     }
     canvas.drawPath(bodyPath, fillPaint)
 
-    // 4. True molded clay inner shading (clipped strictly inside the rounded clay shape)
+    // 4. Clipped inner clay cushion bevel (thick matte ceramic curvature)
     canvas.save()
     canvas.clipPath(bodyPath)
 
-    val minDim = minOf(w, h)
-    val depthScale = (minDim / 70.dp.toPx()).coerceIn(0.45f, 1.15f)
-    val strokeBand = 16.dp.toPx() * depthScale
+    val strokeBand = 14.5.dp.toPx() * depthScale
     val halfBand = strokeBand * 0.5f
-    val innerBlur = (7.dp.toPx() * depthScale).coerceAtLeast(1f)
-    val shiftX = 5.5.dp.toPx() * depthScale
-    val shiftY = 6.5.dp.toPx() * depthScale
+    val innerBlur = (5.8.dp.toPx() * depthScale).coerceAtLeast(1f)
+    val shiftX = 5.0.dp.toPx() * depthScale
+    val shiftY = 6.0.dp.toPx() * depthScale
 
     if (tone != ClayTone.Recessed) {
-        // Soft bottom-right INNER shadow giving puffy physical thickness
+        // Bottom-right underside cushion shadow inside shape
         val innerShadowPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
             style = AndroidPaint.Style.STROKE
             strokeWidth = strokeBand
-            color = innerDarkHex
+            color = colors.innerDarkHex
             maskFilter = BlurMaskFilter(innerBlur, BlurMaskFilter.Blur.NORMAL)
         }
         val darkRing = RectF(
@@ -229,12 +277,12 @@ fun Modifier.claySurface(
         )
         canvas.drawRoundRect(darkRing, radiusPx + halfBand, radiusPx + halfBand, innerShadowPaint)
 
-        // Soft top-left INNER highlight for domed clay cushion sheen
+        // Upper-left sculpted ivory light rim inside shape
         val innerLightPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
             style = AndroidPaint.Style.STROKE
-            strokeWidth = strokeBand * 0.9f
-            color = innerLightHex
-            maskFilter = BlurMaskFilter(innerBlur * 0.85f, BlurMaskFilter.Blur.NORMAL)
+            strokeWidth = strokeBand * 0.85f
+            color = colors.innerLightHex
+            maskFilter = BlurMaskFilter((innerBlur * 0.78f).coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
         }
         val lightRing = RectF(
             bodyRect.left - halfBand + shiftX,
@@ -244,26 +292,26 @@ fun Modifier.claySurface(
         )
         canvas.drawRoundRect(lightRing, radiusPx + halfBand, radiusPx + halfBand, innerLightPaint)
     } else {
-        // Recessed clay cavity: dark inner shadow on top-left, light bevel on bottom-right
+        // Carved clay dish: shadow falls inside top-left rim, highlight catches bottom-right lip
         val cavityDarkPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
             style = AndroidPaint.Style.STROKE
-            strokeWidth = strokeBand
-            color = innerDarkHex
+            strokeWidth = strokeBand * 1.05f
+            color = colors.innerDarkHex
             maskFilter = BlurMaskFilter(innerBlur, BlurMaskFilter.Blur.NORMAL)
         }
         val cavityDarkRing = RectF(
-            bodyRect.left - halfBand + shiftX * 0.85f,
-            bodyRect.top - halfBand + shiftY * 0.85f,
-            bodyRect.right + halfBand + shiftX * 0.85f,
-            bodyRect.bottom + halfBand + shiftY * 0.85f
+            bodyRect.left - halfBand + shiftX * 0.90f,
+            bodyRect.top - halfBand + shiftY * 0.90f,
+            bodyRect.right + halfBand + shiftX * 0.90f,
+            bodyRect.bottom + halfBand + shiftY * 0.90f
         )
         canvas.drawRoundRect(cavityDarkRing, radiusPx + halfBand, radiusPx + halfBand, cavityDarkPaint)
 
         val cavityLightPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
             style = AndroidPaint.Style.STROKE
-            strokeWidth = strokeBand * 0.85f
-            color = innerLightHex
-            maskFilter = BlurMaskFilter(innerBlur * 0.85f, BlurMaskFilter.Blur.NORMAL)
+            strokeWidth = strokeBand * 0.82f
+            color = colors.innerLightHex
+            maskFilter = BlurMaskFilter((innerBlur * 0.8f).coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
         }
         val cavityLightRing = RectF(
             bodyRect.left - halfBand - shiftX * 0.85f,
@@ -277,17 +325,25 @@ fun Modifier.claySurface(
     canvas.restore()
 
     val imageBitmap = bitmap.asImageBitmap()
-    val focusStrokeWidth = 2.8.dp.toPx()
     val corner = CornerRadius(radiusPx, radiusPx)
 
     onDrawBehind {
-        // Subtle extra shadow lift when focused or press-dim when pressed
         if (isFocused && tone != ClayTone.Recessed) {
+            // Soft outer clay halo lift underneath focused button
             drawRoundRect(
-                color = ClayPalette.DeepWarmShadow.copy(alpha = 0.25f),
-                topLeft = Offset(4.dp.toPx(), 7.dp.toPx()),
-                size = Size(w + 2.dp.toPx(), h + 2.dp.toPx()),
-                cornerRadius = corner
+                color = ClayPalette.DeepWarmShadow.copy(alpha = 0.22f),
+                topLeft = Offset(3.dp.toPx(), 6.dp.toPx()),
+                size = Size(w + 4.dp.toPx(), h + 4.dp.toPx()),
+                cornerRadius = CornerRadius(radiusPx + 4.dp.toPx(), radiusPx + 4.dp.toPx())
+            )
+            // Sculpted outer cream cushion aura before olive collar
+            val haloInset = -5.5.dp.toPx()
+            drawRoundRect(
+                color = ClayPalette.LightHighlight.copy(alpha = 0.65f),
+                topLeft = Offset(haloInset, haloInset),
+                size = Size(w - haloInset * 2f, h - haloInset * 2f),
+                cornerRadius = CornerRadius(radiusPx + 5.5.dp.toPx(), radiusPx + 5.5.dp.toPx()),
+                style = Stroke(width = 4.5.dp.toPx())
             )
         }
 
@@ -300,23 +356,24 @@ fun Modifier.claySurface(
 
         if (isHighlighted && !isFocused) {
             drawRoundRect(
-                color = ClayPalette.PrimarySage.copy(alpha = 0.72f),
+                color = ClayPalette.PrimarySage.copy(alpha = 0.78f),
                 topLeft = Offset.Zero,
                 size = size,
                 cornerRadius = corner,
-                style = Stroke(width = 2.2.dp.toPx())
+                style = Stroke(width = 2.6.dp.toPx())
             )
         }
 
         if (isFocused) {
-            val inset = -4.dp.toPx()
-            val focusRadius = radiusPx + 4.dp.toPx()
+            // Molded deep-olive clay focus rim hugged cleanly to the elevated button
+            val inset = -2.2.dp.toPx()
+            val focusRadius = radiusPx + 2.2.dp.toPx()
             drawRoundRect(
-                color = ClayPalette.FocusAccent,
+                color = ClayPalette.FocusAccent.copy(alpha = 0.92f),
                 topLeft = Offset(inset, inset),
                 size = Size(w - inset * 2f, h - inset * 2f),
                 cornerRadius = CornerRadius(focusRadius, focusRadius),
-                style = Stroke(width = focusStrokeWidth)
+                style = Stroke(width = 3.2.dp.toPx())
             )
         }
     }

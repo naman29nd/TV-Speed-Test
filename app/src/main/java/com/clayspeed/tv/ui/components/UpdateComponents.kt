@@ -1,7 +1,6 @@
 package com.clayspeed.tv.ui.components
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -80,11 +79,10 @@ fun UpdateBannerBar(
                 .padding(end = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Canvas(modifier = Modifier.size(10.dp)) {
-                drawCircle(
-                    color = if (isError) ClayPalette.ErrorClay else ClayPalette.PrimarySage
-                )
-            }
+            ClayUpdateBadgeIcon(
+                isError = isError,
+                modifier = Modifier.size(28.dp)
+            )
             Spacer(modifier = Modifier.width(10.dp))
             BasicText(
                 text = message,
@@ -194,9 +192,20 @@ fun UpdateChangelogDialog(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .claySurface(cornerRadius = 18.dp, tone = ClayTone.Recessed),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ClayUpdateBadgeIcon(
+                        isError = false,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
                 Column(modifier = Modifier.weight(1f)) {
                     BasicText(
                         text = info.releaseTitle,

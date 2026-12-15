@@ -2,6 +2,7 @@ package com.clayspeed.tv.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.BasicText
@@ -32,6 +34,7 @@ import com.clayspeed.tv.domain.SpeedTestServer
 import com.clayspeed.tv.domain.SpeedUnit
 import com.clayspeed.tv.ui.components.ClayFocusableButton
 import com.clayspeed.tv.ui.components.ClayModalContainer
+import com.clayspeed.tv.ui.components.ClaySettingsIcon
 import com.clayspeed.tv.ui.components.ClayTone
 import com.clayspeed.tv.ui.components.claySurface
 import com.clayspeed.tv.ui.theme.ClayPalette
@@ -77,19 +80,35 @@ fun SettingsOverlay(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    BasicText(
-                        text = "Settings",
-                        style = TextStyle(
-                            color = ClayPalette.TextPrimary,
-                            fontSize = 23.sp,
-                            fontWeight = FontWeight.Bold
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .claySurface(cornerRadius = 16.dp, tone = ClayTone.Recessed),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        ClaySettingsIcon(
+                            tint = ClayPalette.DeepOlive,
+                            modifier = Modifier.size(28.dp)
                         )
-                    )
-                    BasicText(
-                        text = "Customize measurements, display units, and preferences",
-                        style = TextStyle(color = ClayPalette.TextSecondary, fontSize = 13.sp)
-                    )
+                    }
+                    Column {
+                        BasicText(
+                            text = "Settings",
+                            style = TextStyle(
+                                color = ClayPalette.TextPrimary,
+                                fontSize = 23.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        )
+                        BasicText(
+                            text = "Customize measurements, display units, and preferences",
+                            style = TextStyle(color = ClayPalette.TextSecondary, fontSize = 13.sp)
+                        )
+                    }
                 }
                 ClayFocusableButton(
                     onClick = onClose,

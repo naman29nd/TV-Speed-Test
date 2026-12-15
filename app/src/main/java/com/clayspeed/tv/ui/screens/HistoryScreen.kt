@@ -34,9 +34,11 @@ import androidx.compose.ui.unit.sp
 import com.clayspeed.tv.domain.SpeedTestResult
 import com.clayspeed.tv.domain.SpeedUnit
 import com.clayspeed.tv.ui.components.ClayFocusableButton
+import com.clayspeed.tv.ui.components.ClayHistoryIcon
 import com.clayspeed.tv.ui.components.ClayHistoryTrendChart
 import com.clayspeed.tv.ui.components.ClayModalContainer
 import com.clayspeed.tv.ui.components.ClayPlayIcon
+import com.clayspeed.tv.ui.components.ClayStopIcon
 import com.clayspeed.tv.ui.components.ClayTone
 import com.clayspeed.tv.ui.components.claySurface
 import com.clayspeed.tv.ui.theme.ClayPalette
@@ -52,28 +54,12 @@ fun HistoryScreen(
     reduceMotion: Boolean,
     sidebarFocusRequester: FocusRequester,
     primaryContentFocusRequester: FocusRequester,
-    onModalStateChanged: (Boolean) -> Unit,
-    onInspectAnalytics: (SpeedTestResult) -> Unit,
-    onDeleteResult: (Long) -> Unit,
-    onClearAll: () -> Unit,
+    clearAllButtonFocus: FocusRequester,
+    onOpenDetails: (SpeedTestResult) -> Unit,
+    onRequestClearAll: () -> Unit,
     onRunTestClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var selectedItem by remember { mutableStateOf<SpeedTestResult?>(null) }
-    var showClearConfirm by remember { mutableStateOf(false) }
-    val clearAllButtonFocus = remember { FocusRequester() }
-    var restoreFocusOnDialogClose by remember { mutableStateOf<FocusRequester?>(null) }
-
-    val hasDialog = selectedItem != null || showClearConfirm
-    LaunchedEffect(hasDialog) {
-        onModalStateChanged(hasDialog)
-        if (!hasDialog && restoreFocusOnDialogClose != null) {
-            val target = restoreFocusOnDialogClose
-            restoreFocusOnDialogClose = null
-            kotlinx.coroutines.delay(40L)
-            runCatching { target?.requestFocus() }
-        }
-    }
 
     if (results.isEmpty()) {
         Box(
@@ -200,10 +186,7 @@ fun HistoryScreen(
                             )
                         )
                         ClayFocusableButton(
-                            onClick = {
-                                restoreFocusOnDialogClose = clearAllButtonFocus
-                                showClearConfirm = true
-                            },
+                            onClick = onRequestClearAll,
                             focusRequester = clearAllButtonFocus,
                             tone = ClayTone.Cream,
                             cornerRadius = 16.dp,
@@ -241,10 +224,7 @@ fun HistoryScreen(
                             }
 
                             ClayFocusableButton(
-                                onClick = {
-                                    restoreFocusOnDialogClose = primaryContentFocusRequester
-                                    selectedItem = item
-                                },
+                                onClick = { onOpenDetails(item) },
                                 focusRequester = if (idx == 0) primaryContentFocusRequester else null,
                                 tone = ClayTone.Cream,
                                 cornerRadius = 20.dp,
@@ -257,23 +237,40 @@ fun HistoryScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Column(modifier = Modifier.weight(1.2f)) {
-                                        BasicText(
-                                            text = formatTimestamp(item.timestampMs),
-                                            style = TextStyle(
-                                                color = ClayPalette.TextPrimary,
-                                                fontSize = 14.sp,
-                                                fontWeight = FontWeight.SemiBold
+                                    Row(
+                                        modifier = Modifier.weight(1.25f),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .claySurface(cornerRadius = 14.dp, tone = ClayTone.Recessed),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            ClayHistoryIcon(
+                                                tint = ClayPalette.DeepOlive,
+                                                modifier = Modifier.size(24.dp)
                                             )
-                                        )
-                                        BasicText(
-                                            text = "${item.connectionType} · ${item.serverLocation}",
-                                            style = TextStyle(
-                                                color = ClayPalette.TextSecondary,
-                                                fontSize = 12.sp
-                                            ),
-                                            maxLines = 1
-                                        )
+                                        }
+                                        Column {
+                                            BasicText(
+                                                text = formatTimestamp(item.timestampMs),
+                                                style = TextStyle(
+                                                    color = ClayPalette.TextPrimary,
+                                                    fontSize = 14.sp,
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+                                            )
+                                            BasicText(
+                                                text = "${item.connectionType} · ${item.serverLocation}",
+                                                style = TextStyle(
+                                                    color = ClayPalette.TextSecondary,
+                                                    fontSize = 12.sp
+                                                ),
+                                                maxLines = 1
+                                            )
+                                        }
                                     }
 
                                     Row(
@@ -290,36 +287,6 @@ fun HistoryScreen(
                     }
                 }
             }
-        }
-
-        // Individual Test Details Dialog
-        selectedItem?.let { item ->
-            HistoryDetailDialog(
-                result = item,
-                speedUnit = speedUnit,
-                reduceMotion = reduceMotion,
-                onInspect = {
-                    selectedItem = null
-                    onInspectAnalytics(item)
-                },
-                onDelete = {
-                    selectedItem = null
-                    onDeleteResult(item.id)
-                },
-                onDismiss = { selectedItem = null }
-            )
-        }
-
-        // Clear All Confirmation Dialog
-        if (showClearConfirm) {
-            ConfirmClearDialog(
-                reduceMotion = reduceMotion,
-                onConfirm = {
-                    showClearConfirm = false
-                    onClearAll()
-                },
-                onDismiss = { showClearConfirm = false }
-            )
         }
     }
 }
@@ -369,7 +336,7 @@ private fun HistoryMetricCell(label: String, value: String) {
 }
 
 @Composable
-private fun HistoryDetailDialog(
+fun HistoryDetailDialog(
     result: SpeedTestResult,
     speedUnit: SpeedUnit,
     reduceMotion: Boolean,
@@ -389,18 +356,36 @@ private fun HistoryDetailDialog(
                 .padding(26.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            BasicText(
-                text = "Test Result Details",
-                style = TextStyle(
-                    color = ClayPalette.TextPrimary,
-                    fontSize = 21.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            )
-            BasicText(
-                text = formatTimestamp(result.timestampMs),
-                style = TextStyle(color = ClayPalette.TextSecondary, fontSize = 14.sp)
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .claySurface(cornerRadius = 16.dp, tone = ClayTone.Recessed),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ClayHistoryIcon(
+                        tint = ClayPalette.DeepOlive,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+                Column {
+                    BasicText(
+                        text = "Test Result Details",
+                        style = TextStyle(
+                            color = ClayPalette.TextPrimary,
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                    BasicText(
+                        text = formatTimestamp(result.timestampMs),
+                        style = TextStyle(color = ClayPalette.TextSecondary, fontSize = 14.sp)
+                    )
+                }
+            }
 
             Column(
                 modifier = Modifier
@@ -481,7 +466,7 @@ private fun HistoryDetailDialog(
 }
 
 @Composable
-private fun ConfirmClearDialog(
+fun ConfirmClearDialog(
     reduceMotion: Boolean,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
@@ -498,14 +483,30 @@ private fun ConfirmClearDialog(
                 .padding(26.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            BasicText(
-                text = "Clear All History?",
-                style = TextStyle(
-                    color = ClayPalette.TextPrimary,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .claySurface(cornerRadius = 15.dp, tone = ClayTone.Error, elevationScale = 0.65f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ClayStopIcon(
+                        tint = ClayPalette.ButtonText,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                BasicText(
+                    text = "Clear All History?",
+                    style = TextStyle(
+                        color = ClayPalette.TextPrimary,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 )
-            )
+            }
             BasicText(
                 text = "This permanently removes all saved speed tests stored on your TV.",
                 style = TextStyle(color = ClayPalette.TextSecondary, fontSize = 14.sp)

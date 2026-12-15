@@ -288,15 +288,23 @@ private fun MetricClayCard(
     Row(
         modifier = modifier
             .claySurface(
-                cornerRadius = 24.dp,
+                cornerRadius = 26.dp,
                 tone = ClayTone.Cream,
                 isHighlighted = isHighlighted
             )
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        icon()
-        Spacer(modifier = Modifier.width(14.dp))
+        // Sculpted clay medallion socket holding the 3D layered icon
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .claySurface(cornerRadius = 17.dp, tone = ClayTone.Recessed),
+            contentAlignment = Alignment.Center
+        ) {
+            icon()
+        }
+        Spacer(modifier = Modifier.width(13.dp))
         Column(verticalArrangement = Arrangement.Center) {
             BasicText(
                 text = title,

@@ -1,6 +1,7 @@
 package com.clayspeed.tv.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -25,8 +27,11 @@ import androidx.compose.ui.unit.sp
 import com.clayspeed.tv.BuildConfig
 import com.clayspeed.tv.domain.NetworkSnapshot
 import com.clayspeed.tv.domain.SpeedTestServer
+import com.clayspeed.tv.ui.components.ClayAnalyticsIcon
 import com.clayspeed.tv.ui.components.ClayFocusableButton
+import com.clayspeed.tv.ui.components.ClayShieldIcon
 import com.clayspeed.tv.ui.components.ClayTone
+import com.clayspeed.tv.ui.components.ClayWifiIcon
 import com.clayspeed.tv.ui.components.claySurface
 import com.clayspeed.tv.ui.theme.ClayPalette
 
@@ -61,26 +66,54 @@ fun InfoScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    BasicText(
-                        text = "TV Network Details",
-                        style = TextStyle(
-                            color = ClayPalette.TextPrimary,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .claySurface(cornerRadius = 12.dp, tone = ClayTone.Recessed),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            ClayWifiIcon(
+                                tint = ClayPalette.DeepOlive,
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
+                        BasicText(
+                            text = "TV Network Details",
+                            style = TextStyle(
+                                color = ClayPalette.TextPrimary,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold
+                            )
                         )
-                    )
-                    BasicText(
-                        text = when {
-                            snapshot.isConnected && snapshot.isValidated -> "Connected"
-                            snapshot.isConnected -> "Limited"
-                            else -> "Offline"
-                        },
-                        style = TextStyle(
-                            color = if (snapshot.isConnected) ClayPalette.SuccessSage else ClayPalette.ErrorClay,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
+                    }
+                    val statusTone = when {
+                        snapshot.isConnected && snapshot.isValidated -> ClayTone.Sage
+                        snapshot.isConnected -> ClayTone.Amber
+                        else -> ClayTone.Error
+                    }
+                    Box(
+                        modifier = Modifier
+                            .claySurface(cornerRadius = 12.dp, tone = statusTone, elevationScale = 0.55f)
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        BasicText(
+                            text = when {
+                                snapshot.isConnected && snapshot.isValidated -> "Connected"
+                                snapshot.isConnected -> "Limited"
+                                else -> "Offline"
+                            },
+                            style = TextStyle(
+                                color = ClayPalette.ButtonText,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
                         )
-                    )
+                    }
                 }
 
                 InfoRow("Connection Type", snapshot.connectionType)
@@ -168,14 +201,30 @@ fun InfoScreen(
                     .padding(horizontal = 18.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                BasicText(
-                    text = "Measurement Infrastructure",
-                    style = TextStyle(
-                        color = ClayPalette.TextPrimary,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .claySurface(cornerRadius = 11.dp, tone = ClayTone.Recessed),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        ClayAnalyticsIcon(
+                            tint = ClayPalette.DeepOlive,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    BasicText(
+                        text = "Measurement Infrastructure",
+                        style = TextStyle(
+                            color = ClayPalette.TextPrimary,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     )
-                )
+                }
                 InfoRow("Engine", "M-Lab NDT7 (WebSocket)")
                 InfoRow(
                     "Selected Server",
@@ -193,14 +242,27 @@ fun InfoScreen(
                     .padding(horizontal = 18.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                BasicText(
-                    text = "Accuracy & Privacy",
-                    style = TextStyle(
-                        color = ClayPalette.TextPrimary,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .claySurface(cornerRadius = 11.dp, tone = ClayTone.Recessed),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        ClayShieldIcon(modifier = Modifier.size(22.dp))
+                    }
+                    BasicText(
+                        text = "Accuracy & Privacy",
+                        style = TextStyle(
+                            color = ClayPalette.TextPrimary,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     )
-                )
+                }
                 BasicText(
                     text = "• Reflects real speed reaching this TV (Wi-Fi chips or 100 Mbps Ethernet ports may sit below ISP plan speeds).\n" +
                         "• History stays local on your TV with zero accounts, ads, or analytics SDKs.\n" +
